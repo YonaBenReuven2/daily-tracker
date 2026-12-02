@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Daily Tracker — setup</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { background: var(--bg); }
+  .wrap { padding-bottom: 60px; }
+  h1 { font-size: 1.6rem; margin: 18px 0 4px; }
+  code, pre { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+  pre { white-space: pre-wrap; word-break: break-all; background: #f6f5f1; border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 260px; overflow: auto; }
+  .ok { color: var(--ok); font-weight: 600; } .bad { color: var(--danger); font-weight: 600; }
+  ol li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Daily Tracker — one-time setup</h1>
+  <p class="hint">This page runs entirely in your browser. Nothing you type here is sent anywhere except to GitHub when you press <b>Test</b>.</p>
+
+  <section class="card">
+    <h2>1. The private data repository</h2>
+    <label class="lbl" for="owner">GitHub account that owns it</label>
+    <input type="text" id="owner" placeholder="your-github-username" autocomplete="off">
+    <label class="lbl" for="repo">Repository name</label>
+    <input type="text" id="repo" placeholder="tracker-data" autocomplete="off">
+    <label class="lbl" for="branch">Branch</label>
+    <input type="text" id="branch" value="main" autocomplete="off">
+  </section>
+
+  <section class="card">
+    <h2>2. Access key (fine-grained token)</h2>
+    <ol class="hint">
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
+      <li>Repository access: <b>Only select repositories</b> → pick the data repository only.</li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Nothing else.</li>
+      <li>Expiration: as long as GitHub allows. Put a reminder in your calendar to renew it.</li>
+    </ol>
+    <label class="lbl" for="token">Paste the token</label>
+    <input type="password" id="token" placeholder="github_pat_…" autocomplete="off">
+    <div class="row" style="margin-top:12px"><button class="btn" id="test">Test the connection</button></div>
+    <p id="testout" class="hint"></p>
+  </section>
+
+  <section class="card">
+    <h2>3. Family password</h2>
+    <p class="hint" style="margin-top:0">This is what your parents type on their phones. It locks the access key. Use something easy to type but not easy to guess (for example three words). Anyone who has it can open and edit the chart.</p>
+    <label class="lbl" for="pw1">Family password</label>
+    <input type="text" id="pw1" autocomplete="off">
+    <label class="lbl" for="pw2">Type it again</label>
+    <input type="text" id="pw2" autocomplete="off">
+  </section>
+
+  <section class="card">
+    <h2>4. Create config.js</h2>
+    <button class="btn primary block" id="make">Create config.js</button>
+    <p id="makeout" class="hint"></p>
+    <pre id="out" class="hidden"></pre>
+    <div class="row hidden" id="dlrow" style="margin-top:10px"><button class="btn" id="dl">⬇️ Download config.js</button><button class="btn" id="cp">Copy</button></div>
+    <p class="hint">Put the file in the app folder (replacing the existing <code>config.js</code>) and publish the app again. To change the password or renew the token later, just come back to this page and do it again.</p>
+  </section>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const b64 = bytes => btoa(String.fromCharCode(...bytes));
+async function api(path, token) {
+  const r = await fetch('https://api.github.com' + path, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+  return { status: r.status, body: await r.json().catch(() => ({})) };
+}
+$('test').onclick = async () => {
+  const o = $('owner').value.trim(), r = $('repo').value.trim(), t = $('token').value.trim(), out = $('testout');
+  if (!o || !r || !t) { out.innerHTML = '<span class="bad">Fill in the account, repository and token first.</span>'; return; }
+  out.textContent = 'Checking…';
+  try {
+    const res = await api(`/repos/${encodeURIComponent(o)}/${encodeURIComponent(r)}`, t);
+    if (res.status !== 200) { out.innerHTML = `<span class="bad">GitHub said ${res.status}: ${res.body.message || ''}. Check the names and that the token includes this repository.</span>`; return; }
+    const priv = res.body.private, push = res.body.permissions && res.body.permissions.push;
+    const files = await api(`/repos/${encodeURIComponent(o)}/${encodeURIComponent(r)}/contents/config.json?ref=${encodeURIComponent($('branch').value.trim() || 'main')}`, t);
+    out.innerHTML = `<span class="${priv ? 'ok' : 'bad'}">${priv ? '✓ Repository is private.' : '⚠ This repository is PUBLIC — make it private before using it for health data.'}</span><br>` +
+      `<span class="${push ? 'ok' : 'bad'}">${push ? '✓ The token can save changes.' : '⚠ The token can only read. Give it Contents: Read and write.'}</span><br>` +
+      `<span class="${files.status === 200 ? 'ok' : 'bad'}">${files.status === 200 ? '✓ Found config.json — the chart data is there.' : '⚠ No config.json found on that branch. Upload the data folder first.'}</span>`;
+  } catch (e) { out.innerHTML = '<span class="bad">Could not reach GitHub: ' + e.message + '</span>'; }
+};
+$('make').onclick = async () => {
+  const o = $('owner').value.trim(), r = $('repo').value.trim(), br = $('branch').value.trim() || 'main', t = $('token').value.trim();
+  const p1 = $('pw1').value, p2 = $('pw2').value, out = $('makeout');
+  if (!o || !r || !t) { out.innerHTML = '<span class="bad">Fill in steps 1 and 2 first.</span>'; return; }
+  if (p1.trim().length < 8) { out.innerHTML = '<span class="bad">Please use a password of at least 8 characters.</span>'; return; }
+  if (p1 !== p2) { out.innerHTML = '<span class="bad">The two passwords are different.</span>'; return; }
+  out.textContent = 'Locking…';
+  const iter = 600000, enc = new TextEncoder();
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey('raw', enc.encode(p1.trim()), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify({ mode: 'github', owner: o, repo: r, branch: br, token: t }))));
+  const text = `// Created by setup.html on ${new Date().toISOString().slice(0, 10)}. Holds the connection to the private data\n// repository, locked with the family password (nothing readable without it).\nwindow.TRACKER_CONFIG = {\n  vault: ${JSON.stringify({ v: 1, iter, salt: b64(salt), iv: b64(iv), ct: b64(ct) })}\n};\n`;
+  $('out').textContent = text; $('out').classList.remove('hidden'); $('dlrow').classList.remove('hidden');
+  out.innerHTML = '<span class="ok">✓ Done. Download it and put it in the app folder.</span>';
+  $('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' })); a.download = 'config.js'; a.click(); };
+  $('cp').onclick = () => navigator.clipboard.writeText(text).then(() => $('cp').textContent = 'Copied ✓');
+};
+</script>
+</body>
+</html>
