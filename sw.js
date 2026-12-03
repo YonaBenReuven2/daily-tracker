@@ -1,8 +1,8 @@
 // Service worker: lets the app open without internet. App files are fetched fresh when online
 // (so updates show up straight away) and served from the cache when offline.
 // The chart data itself is cached by the app, not here.
-const CACHE = 'daily-tracker-v1';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'daily-tracker-v2';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'xlsx.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

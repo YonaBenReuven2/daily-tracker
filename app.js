@@ -8,7 +8,7 @@
 'use strict';
 
 const CFG = window.TRACKER_CONFIG || {};
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const META_KEYS = new Set(['_by', '_at']);
@@ -35,6 +35,29 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 function debounce(fn, ms) { let t; const f = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; f.flush = (...a) => { clearTimeout(t); fn(...a); }; return f; }
 function toast(msg, ms = 2200) { const t = el(`<div class="toast" role="status">${esc(msg)}</div>`); document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+// Line icons (24x24), drawn in the current text colour.
+const ICONS = {
+  write: '<path d="M4 20h4.5L19.5 9 15 4.5 4 15.5V20z"/><path d="M13 6.5l4.5 4.5"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="1"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/>',
+  settings: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  alert: '<path d="M12 3.5L2.5 20h19L12 3.5z"/><path d="M12 10v4.5M12 17.3v.2"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  offline: '<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 3.5V8h4.5M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20.5V16h-4.5"/>',
+  copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="1"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.5h15"/>',
+  share: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M8 11H5.5v9.5h13V11H16"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="1"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="1.5"/><path d="M11 18.5h2"/>',
+  sheet: '<rect x="3.5" y="4" width="17" height="16" rx="1"/><path d="M3.5 9h17M3.5 14.5h17M9 4v16"/>',
+  left: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+  right: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+  down: '<path d="M6 9.5l6 6 6-6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+};
+const icon = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[n] || ''}</svg>`;
 
 function b64encodeUtf8(str) { const bytes = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
 function b64decodeUtf8(b64) { const bin = atob(String(b64).replace(/\s/g, '')); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
@@ -424,9 +447,9 @@ document.addEventListener('focusout', () => setTimeout(() => { if (UI.dirtyRende
 
 function tabbar() {
   const t = el(`<nav class="tabbar" aria-label="Main"><div class="inner">
-    <button class="tab ${UI.view === 'day' ? 'on' : ''}" data-v="day"><span class="ic" aria-hidden="true">✏️</span>Write</button>
-    <button class="tab ${UI.view === 'history' ? 'on' : ''}" data-v="history"><span class="ic" aria-hidden="true">📅</span>Past days</button>
-    <button class="tab ${UI.view === 'settings' ? 'on' : ''}" data-v="settings"><span class="ic" aria-hidden="true">⚙️</span>Settings</button>
+    <button class="tab ${UI.view === 'day' ? 'on' : ''}" data-v="day">${icon('write')}Write</button>
+    <button class="tab ${UI.view === 'history' ? 'on' : ''}" data-v="history">${icon('calendar')}Past days</button>
+    <button class="tab ${UI.view === 'settings' ? 'on' : ''}" data-v="settings">${icon('settings')}Settings</button>
   </div></nav>`);
   t.querySelectorAll('.tab').forEach(b => b.onclick = () => { if (b.dataset.v === 'day' && UI.view === 'day') UI.date = todayISO(); UI.view = b.dataset.v; render(); window.scrollTo(0, 0); });
   return t;
@@ -436,11 +459,11 @@ function statusHTML() {
   const s = Data.status; const n = Data.pending.length;
   if (s === 'loading') return `<div class="status loading"><span class="spinner"></span> Getting the latest from the shared chart…</div>`;
   if (s === 'saving') return `<div class="status saving"><span class="spinner"></span> Saving to the shared chart…</div>`;
-  if (s === 'pending') return `<div class="status pending">✎ Saved on this phone, sending in a moment…</div>`;
-  if (s === 'offline') return `<div class="status offline">📵 No internet. ${n ? 'Your changes are kept on this phone and will be sent automatically.' : 'Showing the last saved copy.'}<button class="act" data-act="retry">Try again</button></div>`;
-  if (s === 'error' && Data.authFailed && CFG.vault) return `<div class="status error">⚠️ The app needs the family password again (the access key was renewed or has expired). ${n ? 'Your changes are safe on this phone.' : ''}<button class="act" data-act="relogin">Enter password</button></div>`;
-  if (s === 'error') return `<div class="status error">⚠️ ${esc(Data.error)} ${n ? 'Your changes are safe on this phone.' : ''}<button class="act" data-act="retry">Try again</button></div>`;
-  return `<div class="status saved">✓ Everything is saved${Data.lastSync ? ' · updated ' + fmtTime(Data.lastSync) : ''}</div>`;
+  if (s === 'pending') return `<div class="status pending">${icon('clock')} Saved on this phone, sending in a moment…</div>`;
+  if (s === 'offline') return `<div class="status offline">${icon('offline')} No internet. ${n ? 'Your changes are kept on this phone and will be sent automatically.' : 'Showing the last saved copy.'}<button class="act" data-act="retry">Try again</button></div>`;
+  if (s === 'error' && Data.authFailed && CFG.vault) return `<div class="status error">${icon('alert')} The app needs the family password again (the access key was renewed or has expired). ${n ? 'Your changes are safe on this phone.' : ''}<button class="act" data-act="relogin">Enter password</button></div>`;
+  if (s === 'error') return `<div class="status error">${icon('alert')} ${esc(Data.error)} ${n ? 'Your changes are safe on this phone.' : ''}<button class="act" data-act="retry">Try again</button></div>`;
+  return `<div class="status saved">${icon('check')} Everything is saved${Data.lastSync ? ' · updated ' + fmtTime(Data.lastSync) : ''}</div>`;
 }
 function renderStatus() {
   const box = document.getElementById('statusbox'); if (!box) return;
@@ -458,10 +481,10 @@ function renderDay(c) {
   const prev = Data.prevLogged(date);
 
   const top = el(`<header class="topbar"><div class="inner">
-      <button class="navbtn" id="prev" aria-label="Previous day">‹</button>
+      <button class="navbtn" id="prev" aria-label="Previous day">${icon('left')}</button>
       <div class="datebtn pickwrap"><span class="d1">${esc(fmtLong(date))}</span><span class="d2">${date === today ? '<span class="today-tag">Today</span>' : parseISO(date).getFullYear()} · tap to change</span>
         <input type="date" id="dateinput" class="dateover" max="${today}" value="${date}" aria-label="Choose a date"></div>
-      <button class="navbtn" id="next" aria-label="Next day" ${date >= today ? 'disabled' : ''}>›</button>
+      <button class="navbtn" id="next" aria-label="Next day" ${date >= today ? 'disabled' : ''}>${icon('right')}</button>
     </div></header>`);
   c.appendChild(top);
   top.querySelector('#prev').onclick = () => goDate(addDays(date, -1));
@@ -473,13 +496,13 @@ function renderDay(c) {
   const w = el(`<div class="wrap"></div>`); c.appendChild(w);
   w.appendChild(el(`<div id="statusbox"></div>`));
   if (!Object.keys(Data.files).length && !Object.keys(Data.days).length) { w.appendChild(el(`<div class="big-loading"><span class="spinner"></span><div>Getting the chart for the first time…<br>This can take a few seconds.</div></div>`)); return; }
-  if (date !== today) w.appendChild(el(`<div class="row" style="margin-top:8px"><button class="btn block" id="totoday">↩ Back to today</button></div>`)).querySelector('#totoday').onclick = () => goDate(today);
+  if (date !== today) w.appendChild(el(`<div class="row" style="margin-top:8px"><button class="btn block" id="totoday">${icon('back')} Back to today</button></div>`)).querySelector('#totoday').onclick = () => goDate(today);
 
   // empty day -> offer to copy yesterday
   if (!Data.hasContent(day) && prev) {
     const sc = el(`<section class="card startcard"><h2>Nothing written for this day yet</h2>
       <p>Most items are the same as the day before. Copy them from <b>${esc(fmtLong(prev))}</b>, then change only what's different.</p>
-      <button class="btn primary block" id="copyprev">📋 Copy the items from ${esc(fmtShort(prev))}</button>
+      <button class="btn primary block" id="copyprev">${icon('copy')} Copy the items from ${esc(fmtShort(prev))}</button>
       <p class="hint">The overall rating, notes and medicine are not copied — fill those in for today.</p></section>`);
     sc.querySelector('#copyprev').onclick = () => copyFrom(prev, date);
     w.appendChild(sc);
@@ -488,10 +511,10 @@ function renderDay(c) {
   // overall
   const ov = day.overall || {};
   const oc = el(`<section class="card"><h2>How was the day overall?</h2>
-    <div class="ratings ${ov.c ? 'has-choice' : ''}" id="ovr">${cfg.scale.map(s => `<button class="rbtn ${ov.c === s.id ? 'on' : ''}" data-v="${s.id}" aria-pressed="${ov.c === s.id}"><span class="tick">✓</span>${esc(s.label)}</button>`).join('')}</div>
+    <div class="ratings ${ov.c ? 'has-choice' : ''}" id="ovr">${cfg.scale.map(s => `<button class="rbtn ${ov.c === s.id ? 'on' : ''}" data-v="${s.id}" aria-pressed="${ov.c === s.id}"><span class="tick">${icon('check')}</span>${esc(s.label)}</button>`).join('')}</div>
     <label class="lbl" for="ovt">Notes about the day</label>
     <textarea id="ovt" placeholder="What happened? Mood, sleep, anything special…">${esc(ov.t || '')}</textarea>
-    <p class="hint">Tip: tap the 🎤 on the keyboard to speak instead of typing.</p></section>`);
+    <p class="hint">Tip: tap the microphone key on the keyboard to speak instead of typing.</p></section>`);
   w.appendChild(oc);
   wireRating(oc.querySelector('#ovr'), v => { const cur = Data.day(date) || {}; const o = { ...(cur.overall || {}) }; o.c = o.c === v ? null : v; if (!o.c) delete o.c; Data.update(date, { overall: o }); return o.c; });
   wireText(oc.querySelector('#ovt'), t => { const cur = Data.day(date) || {}; const o = { ...(cur.overall || {}) }; o.t = t; Data.update(date, { overall: o }); });
@@ -504,7 +527,7 @@ function renderDay(c) {
     ${newToday ? `<div class="remedy new"><div class="grow"><div class="rs">New remedy started today</div><div class="rn">${esc(newToday)}</div></div><button class="linkbtn" id="remedit">Change</button></div>`
       : rem ? `<div class="remedy"><div class="grow"><div class="rs">Current remedy · since ${esc(fmtShort(rem.since))} ${parseISO(rem.since).getFullYear()}</div><div class="rn">${esc(rem.name)}</div></div><button class="linkbtn" id="remedit">New remedy</button></div>`
         : `<div class="remedy"><div class="grow"><div class="rn">No remedy written yet</div></div><button class="linkbtn" id="remedit">Add remedy</button></div>`}
-    <div class="doses ${dose.k ? 'has-choice' : ''}" id="dk">${cfg.doseKinds.map(k => `<button class="dbtn ${dose.k === k.id ? 'on' : ''}" data-v="${k.id}" style="background:${esc(k.color || '#ddd')}" aria-pressed="${dose.k === k.id}"><span class="tick">✓</span>${esc(k.label)}</button>`).join('')}</div>
+    <div class="doses ${dose.k ? 'has-choice' : ''}" id="dk">${cfg.doseKinds.map(k => `<button class="dbtn ${dose.k === k.id ? 'on' : ''}" data-v="${k.id}" style="background:${esc(k.color || '#ddd')}" aria-pressed="${dose.k === k.id}"><span class="tick">${icon('check')}</span>${esc(k.label)}</button>`).join('')}</div>
     <label class="lbl" for="dt">Doses — times and details</label>
     <textarea id="dt" style="min-height:70px" placeholder="e.g. 1 dose at 8 am">${esc(dose.t || '')}</textarea>
     <div class="chips" id="dchips"></div></section>`);
@@ -524,7 +547,7 @@ function renderDay(c) {
   main.forEach(f => ic.querySelector('#mainlist').appendChild(itemRow(f, date, day, prev)));
   if (rare.length) {
     const unchanged = rare.filter(f => !(day[f.id]) || (prev && JSON.stringify(stripMeta(day[f.id])) === JSON.stringify(stripMeta((Data.day(prev) || {})[f.id])))).length;
-    const rc = el(`<section class="card"><details class="rare" ${UI.rareOpen ? 'open' : ''}><summary><span class="arrow">▸</span><span>Rarely changes<span class="sub"> · ${rare.length} items${Data.hasContent(day) && unchanged === rare.length ? ', all the same as before' : ''}</span></span></summary><ul class="items" id="rarelist"></ul></details></section>`);
+    const rc = el(`<section class="card"><details class="rare" ${UI.rareOpen ? 'open' : ''}><summary><span class="arrow">${icon('right')}</span><span>Rarely changes<span class="sub"> · ${rare.length} items${Data.hasContent(day) && unchanged === rare.length ? ', all the same as before' : ''}</span></span></summary><ul class="items" id="rarelist"></ul></details></section>`);
     rc.querySelector('details').ontoggle = e => { UI.rareOpen = e.target.open; };
     rare.forEach(f => rc.querySelector('#rarelist').appendChild(itemRow(f, date, day, prev)));
     w.appendChild(rc);
@@ -547,7 +570,7 @@ function itemRow(f, date, day, prev) {
   const li = el(`<li><button class="item" aria-label="${esc(f.label)}">
     <span class="dot ${f.type === 'text' ? 'text' : ''}" ${v && v.c ? `data-v="${v.c}"` : ''} aria-hidden="true"></span>
     <span class="txt"><span class="name">${esc(f.label)}</span><span class="val ${v && (v.t || v.c) ? '' : 'empty'}">${v ? esc(v.t || (v.c ? scaleLabel(v.c) : '')) || '—' : 'not filled in'}</span></span>
-    ${changed ? '<span class="chg">changed</span>' : ''}<span class="chev" aria-hidden="true">›</span></button></li>`);
+    ${changed ? '<span class="chg">changed</span>' : ''}<span class="chev">${icon('right')}</span></button></li>`);
   li.querySelector('button').onclick = () => openItemSheet(f, date);
   return li;
 }
@@ -593,9 +616,9 @@ function openItemSheet(f, date) {
   const prev = Data.prevLogged(date); const pv = prev ? (Data.day(prev) || {})[f.id] : null;
   const cfg = Data.config;
   const inner = el(`<div>
-    <div class="sheet-head"><h3>${esc(f.label)}</h3><button class="x" aria-label="Close">✕</button></div>
+    <div class="sheet-head"><h3>${esc(f.label)}</h3><button class="x" aria-label="Close">${icon('x')}</button></div>
     ${prev ? `<div class="yday"><span class="dot ${f.type === 'text' ? 'text' : ''}" ${pv && pv.c ? `data-v="${pv.c}"` : ''}></span><span><b>${esc(fmtShort(prev))}:</b> ${pv ? esc(pv.t || scaleLabel(pv.c) || '—') : 'not filled in'}</span></div>` : ''}
-    ${f.type === 'scale' ? `<div class="ratings four ${v.c ? 'has-choice' : ''}" id="sr">${cfg.scale.map(s => `<button class="rbtn ${v.c === s.id ? 'on' : ''}" data-v="${s.id}" aria-pressed="${v.c === s.id}"><span class="tick">✓</span>${esc(s.label)}</button>`).join('')}</div>` : ''}
+    ${f.type === 'scale' ? `<div class="ratings four ${v.c ? 'has-choice' : ''}" id="sr">${cfg.scale.map(s => `<button class="rbtn ${v.c === s.id ? 'on' : ''}" data-v="${s.id}" aria-pressed="${v.c === s.id}"><span class="tick">${icon('check')}</span>${esc(s.label)}</button>`).join('')}</div>` : ''}
     <label class="lbl" for="st">What to write</label>
     <textarea id="st" style="min-height:80px">${esc(v.t || '')}</textarea>
     <div class="chips" id="sc"></div>
@@ -619,7 +642,7 @@ function openRemedySheet(date) {
   const day = Data.day(date) || {};
   const recent = Data.recentRemedies(8);
   const inner = el(`<div>
-    <div class="sheet-head"><h3>New remedy</h3><button class="x" aria-label="Close">✕</button></div>
+    <div class="sheet-head"><h3>New remedy</h3><button class="x" aria-label="Close">${icon('x')}</button></div>
     <p class="hint">Write the remedy that starts on <b>${esc(fmtLong(date))}</b>. It will show as the current remedy from this day on.</p>
     <label class="lbl" for="rn">Remedy name and potency</label>
     <input type="text" id="rn" value="${esc(day.remedy || '')}" placeholder="Name and strength">
@@ -641,13 +664,15 @@ function renderHistory(c) {
   const cfg = Data.config; const key = UI.histKey; const ym = UI.histMonth; const today = todayISO();
   const [y, m] = ym.split('-').map(Number);
   const firstDow = new Date(y, m - 1, 1).getDay(); const nDays = new Date(y, m, 0).getDate();
-  const top = el(`<header class="topbar"><div class="inner">
-    <button class="navbtn" id="pm" aria-label="Previous month">‹</button>
-    <div class="datebtn"><span class="d1">${MONTHS[m - 1]} ${y}</span><span class="d2">Past days</span></div>
-    <button class="navbtn" id="nm" aria-label="Next month" ${ym >= today.slice(0, 7) ? 'disabled' : ''}>›</button></div></header>`);
-  c.appendChild(top);
-  const shift = n => { const d = new Date(y, m - 1 + n, 1); UI.histMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); };
-  top.querySelector('#pm').onclick = () => shift(-1); top.querySelector('#nm').onclick = () => shift(1);
+  const thisMonth = today.slice(0, 7);
+  const firstLogged = Object.keys(Data.days).filter(d => Data.hasContent(Data.days[d])).sort()[0];
+  const firstMonth = [(firstLogged || today).slice(0, 7), ym].sort()[0];
+  c.appendChild(el(`<header class="topbar"><div class="inner"><div class="datebtn left"><span class="d1">Past days</span><span class="d2">${MONTHS[m - 1]} ${y}</span></div></div></header>`));
+  const goMonth = v => { if (!v || v > thisMonth || v < firstMonth) return; UI.histMonth = v; const sy = window.scrollY; render(); window.scrollTo(0, sy); };
+  const monthOf = n => { const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+  const months = []; // newest first, back to the first month with anything written
+  for (let i = 0; i < 600; i++) { const d = new Date(+thisMonth.slice(0, 4), +thisMonth.slice(5) - 1 - i, 1); const v = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; months.push(v); if (v <= firstMonth) break; }
+  const prevM = monthOf(-1), nextM = monthOf(1), mName = v => MONTHS[+v.slice(5) - 1];
 
   const w = el(`<div class="wrap"></div>`); c.appendChild(w);
   w.appendChild(el(`<div id="statusbox"></div>`));
@@ -655,11 +680,23 @@ function renderHistory(c) {
   const sel = el(`<section class="card"><label class="lbl" for="hk" style="margin-top:0">Colour the calendar by</label>
     <select id="hk"><option value="overall">The overall day</option><option value="dose">Medicine (dose colour)</option>
     <optgroup label="Items">${fieldOpts.map(f => `<option value="${esc(f.id)}">${esc(f.label)}</option>`).join('')}</optgroup></select>
-    <div class="cal" id="cal" style="margin-top:14px"></div><div class="legend" id="leg"></div><div class="summary" id="sum"></div></section>`);
+    <div class="monthbar">
+      <button class="mbtn" id="pm" aria-label="Previous month, ${mName(prevM)}" ${prevM < firstMonth ? 'disabled' : ''}>${icon('left')}<span>${mName(prevM).slice(0, 3)}</span></button>
+      <label class="msel"><span class="mt">${mName(ym)} ${y}</span>${icon('down')}<select id="mp" aria-label="Choose a month">${months.map(v => `<option value="${v}">${mName(v)} ${v.slice(0, 4)}</option>`).join('')}</select></label>
+      <button class="mbtn" id="nx" aria-label="Next month, ${mName(nextM)}" ${nextM > thisMonth ? 'disabled' : ''}><span>${mName(nextM).slice(0, 3)}</span>${icon('right')}</button>
+    </div>
+    <div class="cal" id="cal"></div><div class="legend" id="leg"></div><div class="summary" id="sum"></div></section>`);
   w.appendChild(sel);
   const hk = sel.querySelector('#hk'); hk.value = key; hk.onchange = () => { UI.histKey = hk.value; render(); };
+  sel.querySelector('#pm').onclick = () => goMonth(prevM);
+  sel.querySelector('#nx').onclick = () => goMonth(nextM);
+  const mp = sel.querySelector('#mp'); mp.value = ym; mp.onchange = () => { mp.blur(); goMonth(mp.value); };
 
   const cal = sel.querySelector('#cal');
+  // swipe left / right on the calendar to change month
+  let sx = null, sy0 = null;
+  cal.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy0 = t.clientY; }, { passive: true });
+  cal.addEventListener('touchend', e => { if (sx == null) return; const t = e.changedTouches[0]; const dx = t.clientX - sx, dy = t.clientY - sy0; sx = null; if (Math.abs(dx) > 60 && Math.abs(dy) < 45) goMonth(dx < 0 ? nextM : prevM); }, { passive: true });
   ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(d => cal.appendChild(el(`<div class="wd">${d}</div>`)));
   for (let i = 0; i < firstDow; i++) cal.appendChild(el(`<div class="c blank"></div>`));
   const counts = {}; let logged = 0;
@@ -677,7 +714,7 @@ function renderHistory(c) {
   const leg = sel.querySelector('#leg');
   const items = key === 'dose' ? cfg.doseKinds.map(k => [k.id, k.label, k.color]) : cfg.scale.map(s => [s.id, s.label]);
   items.forEach(([id, label, color]) => leg.appendChild(el(`<span><i style="background:${color ? esc(color) : `var(--${id})`}"></i>${esc(label)}</span>`)));
-  leg.appendChild(el(`<span><i style="background:#111;border:2px solid var(--remedy);border-radius:50%;width:12px;height:12px"></i>New remedy</span>`));
+  leg.appendChild(el(`<span><i class="remkey"><span class="rem"></span></i>New remedy</span>`));
   const sum = sel.querySelector('#sum');
   items.forEach(([id, label, color]) => sum.appendChild(el(`<div style="background:${color ? esc(color) : `var(--${id})`}${id === 'terrible' ? ';color:#fff' : ''}"><b>${counts[id] || 0}</b><small>${esc(label)}</small></div>`)));
   sum.style.gridTemplateColumns = `repeat(${items.length}, 1fr)`;
@@ -702,7 +739,7 @@ function renderHistory(c) {
   dates.forEach(d => {
     const day = Data.days[d]; const o = day.overall || {};
     const li = el(`<li><button><span class="bar" ${o.c ? `data-v="${o.c}"` : ''}></span><span style="flex:1;min-width:0"><span class="dd">${esc(fmtLong(d))}${o.c ? ' · ' + esc(scaleLabel(o.c)) : ''}</span>
-      <span class="dt">${esc(o.t || '(no notes)')}</span>${day.dose && day.dose.t ? `<span class="dm">💊 ${esc(day.dose.t)}</span>` : ''}${day.remedy ? `<span class="dm">🟡 New remedy: ${esc(day.remedy)}</span>` : ''}</span></button></li>`);
+      <span class="dt">${esc(o.t || '(no notes)')}</span>${day.dose && day.dose.t ? `<span class="dm"><b>Medicine:</b> ${esc(day.dose.t)}</span>` : ''}${day.remedy ? `<span class="dm"><span class="sw" style="background:var(--remedy)"></span><b>New remedy:</b> ${esc(day.remedy)}</span>` : ''}</span></button></li>`);
     li.querySelector('button').onclick = () => goDate(d);
     ul.appendChild(li);
   });
@@ -735,13 +772,13 @@ function renderSettings(c) {
     <div class="kv"><span>Waiting to be sent</span><b>${Data.pending.length ? Data.pending.length + ' change(s)' : 'nothing'}</b></div>
     <div class="kv"><span>Last contact with the shared chart</span><b>${Data.lastSync ? esc(fmtWhen(Data.lastSync)) : 'never'}</b></div>
     <div class="kv"><span>Days in the chart</span><b>${Object.keys(Data.days).length}</b></div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="syncnow">🔄 Refresh now</button></div></section>`);
+    <div class="row" style="margin-top:12px"><button class="btn" id="syncnow">${icon('refresh')} Refresh now</button></div></section>`);
   w.appendChild(sy);
   sy.querySelector('#syncnow').onclick = async () => { await Data.flush(); await Data.refresh(); render(); toast(Data.status === 'saved' ? 'Up to date' : 'Could not reach the shared chart'); };
 
   // install
   const ins = el(`<section class="card"><h2>Put the app on the home screen</h2>
-    ${installPrompt ? `<button class="btn primary block" id="inst">📲 Add to home screen</button>` : ''}
+    ${installPrompt ? `<button class="btn primary block" id="inst">${icon('phone')} Add to home screen</button>` : ''}
     <p class="hint"><b>iPhone:</b> open this page in Safari, tap the Share button (square with an arrow), then <b>Add to Home Screen</b>.</p>
     <p class="hint"><b>Android:</b> open in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</p></section>`);
   w.appendChild(ins);
@@ -797,10 +834,15 @@ function renderSettings(c) {
   pp.querySelector('#savep').onclick = async () => { const list = pp.querySelector('#people').value.split(',').map(s => s.trim()).filter(Boolean); const ok = await Data.saveConfig(c2 => { c2.people = list; }); toast(ok ? 'Saved' : 'Could not save'); };
 
   // export + lock
-  const ex = el(`<section class="card"><h2>Backup</h2><p class="hint" style="margin-top:0">Download every day as a spreadsheet file (opens in Excel).</p><button class="btn block" id="csv">⬇️ Download spreadsheet (CSV)</button></section>`);
+  const ex = el(`<section class="card"><h2>Download the chart</h2>
+    <p class="hint" style="margin-top:0">An Excel file laid out and coloured like the old chart spreadsheets: one sheet per year, days from left to right, the dose colours and the yellow columns where a new remedy starts.</p>
+    <button class="btn primary block" id="xlsx" style="margin-top:12px">${icon('sheet')} Download spreadsheet (Excel)</button>
+    <div id="ready"></div>
+    <button class="linkbtn" id="csv" style="margin-top:4px">Plain CSV file instead (no colours)</button></section>`);
   w.appendChild(ex);
+  ex.querySelector('#xlsx').onclick = () => downloadXLSX(ex);
   ex.querySelector('#csv').onclick = downloadCSV;
-  const lk = el(`<section class="card"><h2>Lock this phone</h2><p class="hint" style="margin-top:0">Removes the password from this phone. You'll need the password to open the app again.</p><button class="btn danger block" id="lock">🔒 Lock the app on this phone</button>
+  const lk = el(`<section class="card"><h2>Lock this phone</h2><p class="hint" style="margin-top:0">Removes the password from this phone. You'll need the password to open the app again.</p><button class="btn danger block" id="lock">${icon('lock')} Lock the app on this phone</button>
     <p class="hint" style="text-align:center;margin-top:16px">Daily Tracker ${APP_VERSION}</p></section>`);
   w.appendChild(lk);
   lk.querySelector('#lock').onclick = async () => {
@@ -808,6 +850,31 @@ function renderSettings(c) {
     if (!Data.pending.length && !confirm('Lock the app on this phone?')) return;
     ['creds', 'pending', 'lastSync', 'localfs'].forEach(k => LS.del(k)); await Cache.clear(); location.reload();
   };
+}
+
+// Excel file in the old chart's layout and colours (built on the phone by xlsx.js).
+async function downloadXLSX(box) {
+  const b = box.querySelector('#xlsx'); const ready = box.querySelector('#ready');
+  const label = b.innerHTML;
+  b.disabled = true; b.innerHTML = '<span class="spinner"></span> Preparing the spreadsheet…';
+  try {
+    const cfg = Data.config;
+    const bytes = await window.XLSX.trackerWorkbook(Data.days, cfg, { today: todayISO() });
+    const name = `${cfg.person ? cfg.person + ' ' : ''}chart ${todayISO()}.xlsx`;
+    const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const blob = new Blob([bytes], { type });
+    if (UI.xlsxUrl) URL.revokeObjectURL(UI.xlsxUrl);
+    const url = UI.xlsxUrl = URL.createObjectURL(blob);
+    let file = null; try { file = new File([blob], name, { type }); } catch { }
+    const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    ready.innerHTML = `<div class="ready"><p><b>${esc(name)}</b> · ${Math.max(1, Math.round(bytes.length / 1024))} KB<br>The file is downloading. If nothing happened, tap Save.</p>
+      <div class="row"><a class="btn primary" href="${url}" download="${esc(name)}">${icon('download')} Save</a>${canShare ? `<button class="btn" id="shr">${icon('share')} Send…</button>` : ''}</div></div>`;
+    const sh = ready.querySelector('#shr'); if (sh) sh.onclick = () => navigator.share({ files: [file], title: name }).catch(() => { });
+    ready.querySelector('a').click();
+  } catch (e) {
+    console.warn(e); toast('Could not make the spreadsheet. Please try again.', 3000);
+  }
+  b.disabled = false; b.innerHTML = label;
 }
 
 function downloadCSV() {
